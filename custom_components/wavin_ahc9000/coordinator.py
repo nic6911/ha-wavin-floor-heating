@@ -14,7 +14,7 @@ from aioesphomeapi import (
     TextSensorState,
     UserService,
 )
-from aioesphomeapi.core import ConnectionNotEstablishedAPIError
+from aioesphomeapi.core import APIConnectionError, ConnectionNotEstablishedAPIError
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -89,6 +89,7 @@ class WavinCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self._controller_platforms: dict[str, tuple[Callable, ControllerFactory]] = {}
         self._controller_entities: dict[str, dict[int, list[Entity]]] = {}
         self._reconnect_task: asyncio.Task | None = None
+        self._discovered = False
         self._shutdown = False
         self._remove_connection_closed = self.client.add_connection_closed_callback(
             self._on_connection_closed
@@ -123,6 +124,7 @@ class WavinCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             raise RuntimeError("No Wavin topology text sensor found")
 
         self.client.subscribe_states(self._on_state)
+        self._discovered = True
 
         device_registry = dr.async_get(self.hass)
         parent = device_registry.async_get_or_create(
@@ -140,7 +142,11 @@ class WavinCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             try:
                 await self._async_connect_and_discover()
             except Exception as err:  # noqa: BLE001
-                _LOGGER.warning("Reconnect failed: %s", err)
+                if "already connected" not in str(err).lower():
+                    # "Already connected" means another coroutine (typically
+                    # the reconnect task) is mid-connect; that is progress,
+                    # not a failure worth a warning.
+                    _LOGGER.warning("Reconnect failed: %s", err)
         return self.zones
 
     async def async_shutdown(self) -> None:
@@ -167,6 +173,7 @@ class WavinCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
 
     @callback
     def _on_connection_closed(self, event: ConnectionClosedEvent) -> None:
+        self._discovered = False
         if self._shutdown:
             return
         _LOGGER.warning("ESPHome connection closed (%s); scheduling reconnect", event)
@@ -174,20 +181,52 @@ class WavinCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             self._reconnect_task = self.hass.async_create_task(self._async_reconnect())
 
     async def _on_stop(self, expected: bool) -> None:
+        self._discovered = False
         if self._shutdown:
             return
         _LOGGER.warning("ESPHome connection stopped; reconnecting")
-        self._reconnect_task = self.hass.async_create_task(self._async_reconnect())
+        if self._reconnect_task is None or self._reconnect_task.done():
+            self._reconnect_task = self.hass.async_create_task(self._async_reconnect())
 
     async def _async_reconnect(self) -> None:
         while not self._shutdown:
             try:
                 await asyncio.sleep(3)
+                if self.client.is_connected and self._discovered:
+                    # A transient on_stop can start a reconnect task while
+                    # the connection is still (or already again) alive and
+                    # fully discovered. Nothing left to do.
+                    _LOGGER.info(
+                        "Wavin ESPHome connection is up; canceling reconnect"
+                    )
+                    return
                 await self._async_connect_and_discover()
                 _LOGGER.info("Reconnected to Wavin ESPHome device")
                 return
             except asyncio.CancelledError:
                 raise
+            except APIConnectionError as err:
+                if "already connected" in str(err).lower():
+                    # APIClient.connect() raises "Already connected" when a
+                    # connection already exists (the message is stable across
+                    # aioesphomeapi versions; there is no dedicated subclass).
+                    # Another coroutine - typically the 30s update poll - is
+                    # mid-connect or has restored the socket. Do not race it
+                    # and do NOT exit on it: wait and re-check, so the loop
+                    # survives when that attempt later fails.
+                    if not self._discovered:
+                        # A connection exists but discovery never completed
+                        # (e.g. a firmware reflash removed the topology
+                        # sensor). Discovery cannot be retried while the
+                        # socket stays up, so restart the connection.
+                        _LOGGER.warning(
+                            "Wavin ESPHome connection is up but not fully set up; restarting it"
+                        )
+                        await self.client.disconnect()
+                    await asyncio.sleep(5)
+                    continue
+                _LOGGER.warning("Reconnect failed: %s", err)
+                await asyncio.sleep(5)
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("Reconnect failed: %s", err)
                 await asyncio.sleep(5)
