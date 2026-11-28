@@ -15,7 +15,11 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
     CONF_EXTERNAL_SENSORS,
+    CONF_MAX_TEMP,
+    CONF_MIN_TEMP,
     CONF_NOISE_PSK,
+    DEFAULT_MAX_TEMP,
+    DEFAULT_MIN_TEMP,
     DEFAULT_PORT,
     DOMAIN,
     is_topology_name,
@@ -217,10 +221,51 @@ class WavinOptionsFlow(config_entries.OptionsFlow):
         return choices
 
     async def async_step_init(self, user_input=None):
-        options = ["add_external"]
+        options = ["add_external", "climate_bounds"]
         if self._coordinator and self._coordinator.external_sensors:
             options.append("remove_external")
         return self.async_show_menu(step_id="init", menu_options=options)
+
+    async def async_step_climate_bounds(self, user_input=None):
+        """Configure the target temperature range of the climate entities."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input[CONF_MIN_TEMP] >= user_input[CONF_MAX_TEMP]:
+                errors["base"] = "bounds_inverted"
+            else:
+                options = dict(self._entry.options)
+                options[CONF_MIN_TEMP] = user_input[CONF_MIN_TEMP]
+                options[CONF_MAX_TEMP] = user_input[CONF_MAX_TEMP]
+                return self.async_create_entry(title="", data=options)
+
+        return self.async_show_form(
+            step_id="climate_bounds",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_MIN_TEMP,
+                        default=self._entry.options.get(
+                            CONF_MIN_TEMP, DEFAULT_MIN_TEMP
+                        ),
+                    ): selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=0.0, max=50.0, step=0.5, mode="box"
+                        )
+                    ),
+                    vol.Required(
+                        CONF_MAX_TEMP,
+                        default=self._entry.options.get(
+                            CONF_MAX_TEMP, DEFAULT_MAX_TEMP
+                        ),
+                    ): selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=0.0, max=50.0, step=0.5, mode="box"
+                        )
+                    ),
+                }
+            ),
+            errors=errors,
+        )
 
     async def async_step_add_external(self, user_input=None):
         coordinator = self._coordinator

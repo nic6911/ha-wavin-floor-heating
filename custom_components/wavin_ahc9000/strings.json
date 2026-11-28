@@ -36,9 +36,18 @@
         "title": "Wavin Floor Heating options",
         "menu_options": {
           "add_external": "Add or change external room sensor",
-          "remove_external": "Remove external room sensor"
+          "remove_external": "Remove external room sensor",
+          "climate_bounds": "Climate temperature limits"
         },
         "description": "External sensor control writes the AHC setpoint at most once every 60 minutes, with a 0.5 °C deadband. These values are stored in the AHC's non-volatile memory. The wall thermostat remains the fallback."
+      },
+      "climate_bounds": {
+        "title": "Climate temperature limits",
+        "description": "The lowest and highest target temperature offered by the zone climate entities. Thermostat cards and the climate UI use these values as their slider range: match the firmware's min_setpoint/max_setpoint limits so no control can offer a rejected setpoint, or set them tighter as a deliberate comfort and safety guardrail. Home Assistant enforces the range on every climate service call (out-of-range values get a clear error), and the integration clamps direct writes to the nearest limit.",
+        "data": {
+          "min_temp": "Minimum target temperature",
+          "max_temp": "Maximum target temperature"
+        }
       },
       "add_external": {
         "title": "Add external room sensor",
@@ -60,6 +69,9 @@
       "not_ready": "The Wavin zone list is not ready yet.",
       "unsupported_firmware": "The ESPHome firmware does not expose the external-sensor services. Update the firmware first.",
       "no_external": "No external room sensors are configured."
+    },
+    "error": {
+      "bounds_inverted": "The minimum temperature must be lower than the maximum temperature."
     }
   }
 }

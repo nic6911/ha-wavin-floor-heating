@@ -129,6 +129,28 @@ the wall thermostat until it returns.
 > non-volatile memory. Lowering the interval increases EEPROM wear and should
 > only be used for temporary diagnostics.
 
+## Climate temperature limits
+
+Zone climate entities offer target temperatures from 5 to 35 °C by default,
+and thermostat UIs take their slider range from the entity's `min_temp`/
+`max_temp` — the climate dialog, thermostat cards and dial widgets all
+follow it, companion apps included. Narrow the range under **Settings →
+Devices & services → Wavin Floor Heating → Configure → Climate temperature
+limits**:
+
+- **Match the firmware gates.** The ESPHome firmware's `min_setpoint`/
+  `max_setpoint` silently clamp every setpoint write; with matching bounds,
+  no UI offers a setpoint the controller would reject.
+- **Deliberate guardrail.** Floor heating reacts slowly, and an install may
+  never want the target below 16 °C or above 25 °C, whatever the controller
+  would accept. Tighter bounds keep every control inside the intended
+  comfort and safety window.
+
+Home Assistant enforces the entity's range on every climate service call
+(out-of-range values get a clear error), so scripts and API calls cannot
+set a target outside the window; the integration additionally clamps
+direct writes, and the firmware limits remain a final backstop.
+
 ## Controller behavior
 
 AHC zone setpoints follow the physical wall thermostat. The ESP32 only writes a

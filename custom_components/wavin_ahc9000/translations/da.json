@@ -36,9 +36,18 @@
         "title": "Wavin Floor Heating-indstillinger",
         "menu_options": {
           "add_external": "Tilføj eller skift ekstern rumføler",
-          "remove_external": "Fjern ekstern rumføler"
+          "remove_external": "Fjern ekstern rumføler",
+          "climate_bounds": "Temperaturgrænser for klimaenheder"
         },
         "description": "Ekstern føler skriver AHC-setpunktet højst hver 60. minut med et 0,5 °C dødbånd. Skrivningerne gemmes i AHC'ens ikke-flygtige hukommelse. Vægtermostaten forbliver fallback."
+      },
+      "climate_bounds": {
+        "title": "Temperaturgrænser for klimaenheder",
+        "description": "Den laveste og højeste ønskede temperatur, som zoneklimaenhederne tilbyder. Termostatkort og klimabrugerfladen bruger disse værdier som skyderens område: match firmwarens min_setpoint/max_setpoint-grænser, så ingen kontrol kan tilbyde et setpunkt, som controlleren afviser, eller vælg strammere grænser som en bevidst komfort- og sikkerhedsgrænse. Home Assistant afviser servicekald med temperaturer uden for området med en tydelig fejl, og integrationen justerer direkte skrivninger til den nærmeste grænse.",
+        "data": {
+          "min_temp": "Laveste ønskede temperatur",
+          "max_temp": "Højeste ønskede temperatur"
+        }
       },
       "add_external": {
         "title": "Tilføj ekstern rumføler",
@@ -60,6 +69,9 @@
       "not_ready": "Wavin-zonens liste er endnu ikke klar.",
       "unsupported_firmware": "ESPHome-firmwaren har ikke eksterne følerservices. Opdater firmwaren først.",
       "no_external": "Der er ingen eksterne rumfølere konfigureret."
+    },
+    "error": {
+      "bounds_inverted": "Minimumstemperaturen skal være lavere end maksimumstemperaturen."
     }
   }
 }
