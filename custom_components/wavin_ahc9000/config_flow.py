@@ -85,6 +85,12 @@ class WavinAHC9000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._name = discovery_info.properties.get("friendly_name", hostname)
         self._noise_required = bool(discovery_info.properties.get("api_encryption"))
 
+        # An encrypted ESPHome device cannot be identified as a Wavin device
+        # without its key, and matching every ESPHome device would create false
+        # discovery cards. Such devices remain available through manual setup.
+        if self._noise_required:
+            return self.async_abort(reason="encrypted_manual_setup")
+
         if not self._noise_required:
             try:
                 mac, name, topology_found = await self._async_probe(

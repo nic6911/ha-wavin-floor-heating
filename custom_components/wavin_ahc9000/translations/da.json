@@ -27,7 +27,8 @@
       "already_configured": "This device is already configured.",
       "cannot_connect": "Could not connect to the ESPHome device.",
       "mdns_missing_mac": "The discovered ESPHome device does not report a MAC address.",
-      "not_wavin": "This ESPHome device is not running a supported Wavin firmware."
+      "not_wavin": "This ESPHome device is not running a supported Wavin firmware.",
+      "encrypted_manual_setup": "ESPHome-enheden bruger API-kryptering. Tilføj den manuelt med krypteringsnøglen."
     }
   },
   "options": {

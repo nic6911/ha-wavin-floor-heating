@@ -385,8 +385,9 @@ class WavinCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
 
     def _master_display_name(self, controller: WavinController) -> str:
         if controller.master_zone:
-            device = dr.async_get(self.hass).async_get_device(
-                identifiers={(DOMAIN, self._zone_identifier(controller, controller.master_zone))}
+            device = dr.async_get(self.hass).async_get_device_by_identifier(
+                (DOMAIN, self._zone_identifier(controller, controller.master_zone)),
+                self.entry.entry_id,
             )
             if device is not None:
                 name = device.name_by_user or device.name

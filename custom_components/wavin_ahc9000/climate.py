@@ -49,12 +49,12 @@ class WavinClimateEntity(WavinZoneEntity, ClimateEntity):
     _entity_key = "climate"
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         value = self.zone.get("current")
         return float(value) if value is not None else None
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         value = self.zone.get("target")
         return float(value) if value is not None else None
 
@@ -101,17 +101,17 @@ class WavinFloorLimitsClimate(WavinZoneEntity, ClimateEntity):
     _entity_key = "floor_limits"
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         value = self.zone.get("floor")
         return float(value) if value is not None else None
 
     @property
-    def target_temperature_low(self) -> float | None:
+    def native_target_temperature_low(self) -> float | None:
         value = self.zone.get("floor_min")
         return float(value) if value is not None else None
 
     @property
-    def target_temperature_high(self) -> float | None:
+    def native_target_temperature_high(self) -> float | None:
         value = self.zone.get("floor_max")
         return float(value) if value is not None else None
 
@@ -121,8 +121,8 @@ class WavinFloorLimitsClimate(WavinZoneEntity, ClimateEntity):
 
     @property
     def hvac_action(self) -> HVACAction:
-        current = self.current_temperature
-        low = self.target_temperature_low
+        current = self.native_current_temperature
+        low = self.native_target_temperature_low
         if current is not None and low is not None and current < low:
             return HVACAction.HEATING
         return HVACAction.IDLE
