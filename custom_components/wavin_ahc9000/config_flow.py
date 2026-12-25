@@ -7,6 +7,7 @@ import voluptuous as vol
 from aioesphomeapi import APIClient, TextSensorInfo
 
 from homeassistant import config_entries
+from homeassistant.components import zeroconf
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
@@ -46,7 +47,13 @@ class WavinAHC9000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._noise_required = False
 
     async def _async_probe(self, host: str, port: int, noise_psk: str | None):
-        client = APIClient(host, port, None, noise_psk=noise_psk or None)
+        client = APIClient(
+            host,
+            port,
+            None,
+            noise_psk=noise_psk or None,
+            zeroconf_instance=await zeroconf.async_get_async_instance(self.hass),
+        )
         try:
             async with asyncio.timeout(20):
                 await client.connect(login=True)

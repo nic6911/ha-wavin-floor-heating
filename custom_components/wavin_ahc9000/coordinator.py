@@ -16,6 +16,7 @@ from aioesphomeapi import (
 )
 from aioesphomeapi.core import APIConnectionError, ConnectionNotEstablishedAPIError
 
+from homeassistant.components.zeroconf import HaAsyncZeroconf
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -60,14 +61,24 @@ class WavinController:
 class WavinCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
     """Own the ESPHome native API connection and the zone topology."""
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        zeroconf_instance: HaAsyncZeroconf,
+    ) -> None:
         super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=30))
         self.entry = entry
+        # Pass Home Assistant's shared Zeroconf instance. Without it,
+        # aioesphomeapi creates and closes its own instance when it resolves a
+        # .local host, and that close shuts down the shared instance for every
+        # other integration.
         self.client = APIClient(
             entry.data[CONF_HOST],
             entry.data[CONF_PORT],
             None,
             noise_psk=entry.data.get(CONF_NOISE_PSK) or None,
+            zeroconf_instance=zeroconf_instance,
         )
         self.mac: str = ""
         self.device_name: str = ""
