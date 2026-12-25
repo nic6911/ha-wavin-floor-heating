@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from homeassistant.components import zeroconf
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -17,7 +18,9 @@ async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
-    coordinator = WavinCoordinator(hass, entry)
+    coordinator = WavinCoordinator(
+        hass, entry, await zeroconf.async_get_async_instance(hass)
+    )
     try:
         await coordinator.async_setup()
     except Exception as err:  # noqa: BLE001
